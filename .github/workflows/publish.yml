@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+      - run: pip install build setuptools  # Python 3.12+ comes without setuptools, which setup.py needs
       - name: Check the tag matches the version
         run: test "$(python setup.py --version)" = "${{ github.event.release.tag_name }}"
-      - run: pip install build && python -m build
+      - run: python -m build
       - uses: pypa/gh-action-pypi-publish@release/v1
