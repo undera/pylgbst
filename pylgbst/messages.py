@@ -429,13 +429,11 @@ class MsgPortInfoRequest(DownstreamMsg):
         return super().bytes()
 
     def is_reply(self, msg):
-        if msg.port != self.port:
-            return False
-
         if self.info_type == self.INFO_PORT_VALUE:
-            return isinstance(msg, (MsgPortValueSingle, MsgPortValueCombined))
+            expected = (MsgPortValueSingle, MsgPortValueCombined)
         else:
-            return isinstance(msg, (MsgPortInfo,))
+            expected = (MsgPortInfo,)
+        return isinstance(msg, expected) and msg.port == self.port  # other messages may have no port at all
 
 
 class MsgPortModeInfoRequest(DownstreamMsg):

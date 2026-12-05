@@ -71,6 +71,12 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(PORT_B, (await info_b).port)
         self.assertIsInstance(await info_a, MsgPortInfo)
 
+    async def test_portless_message_while_port_info_is_pending(self):
+        info = await self._started(self.hub.request(MsgPortInfoRequest(PORT_A, MsgPortInfoRequest.INFO_MODE_INFO)))
+        self.conn.hub_says('060001020601')  # the button was pressed: a message with no port
+        self.conn.hub_says('0b004300010f0306000700')
+        self.assertEqual(PORT_A, (await info).port)
+
     async def test_output_waits_for_completion(self):
         task = await self._started(self.hub.output(timed(PORT_A)))
         self.conn.hub_says('0500820001')
