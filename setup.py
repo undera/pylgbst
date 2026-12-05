@@ -15,7 +15,7 @@ setup(
     url='https://github.com/undera/pylgbst',
     keywords=['LEGO', 'ROBOTICS', 'BLUETOOTH'],
 
-    packages=["pylgbst", "pylgbst.comms", "pylgbst.aio"],
+    packages=["pylgbst", "pylgbst.comms", "pylgbst.aio", "pylgbst.debugui"],
     install_requires=["bleak"],
     extras_require={
         "bleak": [],  # kept for `pip install pylgbst[bleak]` written before bleak became the only backend

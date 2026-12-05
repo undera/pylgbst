@@ -34,6 +34,7 @@ If you have Vernie assembled, you might run scripts from [`examples/vernie`](exa
 - [relay](#keeping-the-hub-connected-between-runs) that holds the hub connection between script runs
 - [async API](docs/Async.md), with the blocking API running on top of it
 - [errors](docs/Async.md#errors) raised for failed commands, timeouts and lost connections
+- [debug window](#debug-window) showing all the hub traffic, with motor controls
 
 
 ## Usage
@@ -91,6 +92,16 @@ Scripts need no changes: `get_connection_auto()`, and thus `MoveHub()` with no a
 The relay serves one script at a time; starting another one disconnects the previous. It replays the hub's peripheral announcements to every new script, and when a script exits, it stops the motors and switches off the sensor and button subscriptions that script left on. A script's `hub.disconnect()` ends its session, while the hub stays connected. If the hub disconnects, the relay rescans for it.
 
 A script that asks for a particular hub (by `hub_mac` or `hub_name`, as `MoveHub()` does with its default name) fails with `HubError` when the relay holds another one.
+
+## Debug Window
+
+To watch a hub and poke at it by hand, without writing a script:
+
+```bash
+python3 -m pylgbst.debugui --name "LEGO Move Hub"   # or --mac AA:BB:CC:DD:EE:FF, or nothing for any LEGO hub
+```
+
+It connects as a script does: through the relay if one runs (taking the hub over from a running script), over Bluetooth otherwise. The window shows a panel for every attached device, following attach and detach, and a log of every frame in both directions, with the hub's frames decoded. A panel reads the device's value in any of its input modes, once or as live updates, and has controls for motors (power, speed, timed, angled, go to position, encoder reset, stop) and lights. It needs `tkinter`, which some systems package separately (`python3-tk`).
 
 ## Roadmap & TODO
 
