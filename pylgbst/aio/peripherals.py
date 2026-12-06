@@ -78,6 +78,7 @@ class Subscribable:
 
 
 Modes = Union[None, int, Tuple[int, ...]]  # a tuple of modes subscribes to them all at once, see `CombinedMode`
+Granularity = Union[int, Tuple[int, ...]]  # a tuple gives each of the combined modes its own delta, in their order
 
 _DATASET_SIZES = {"8 bit": 1, "16 bit": 2, "32 bit": 4, "FLOAT": 4}
 
@@ -163,13 +164,16 @@ class Peripheral(Subscribable):
         resp = await self.hub.request(MsgPortInfoRequest(self.port, MsgPortInfoRequest.INFO_PORT_VALUE))
         return self.decode_port_data(resp)
 
-    async def subscribe(self, callback: Optional[Callable], mode: Modes = None, granularity: int = 1) -> None:
+    async def subscribe(self, callback: Optional[Callable], mode: Modes = None, granularity: Granularity = 1) -> None:
         """
         Call `callback(*values)` on each value update, in a task of its own, so it may await hub commands.
         One mode per port: subscribers in another mode have to unsubscribe first.
 
         :param mode: a tuple of modes gets the values of them all at once, in the given order;
             the hub accepts only some combinations, see `describe_possible_modes()`
+        :param granularity: how much a value has to change for the hub to send it; with a tuple of modes
+            a tuple gives each mode its own, in the same order. One delta for all would hide small
+            changes of a coarse mode, e.g. tilt impact count stays put under the delta acceleration needs
         """
         await self._enable_updates(mode, granularity)
         if callback and callback not in self._subscriptions:
@@ -179,7 +183,7 @@ class Peripheral(Subscribable):
         self._remove_subscription(callback)
         await self._disable_updates_if_unused()
 
-    async def values(self, mode: Modes = None, granularity: int = 1) -> AsyncIterator[Tuple]:
+    async def values(self, mode: Modes = None, granularity: Granularity = 1) -> AsyncIterator[Tuple]:
         """Iterate value updates; updates are switched off when the iteration ends"""
         key = object()
         await self._enable_updates(mode, granularity)
@@ -191,8 +195,10 @@ class Peripheral(Subscribable):
             self._remove_subscription(key)
             await self._disable_updates_if_unused()
 
-    async def _enable_updates(self, mode: Modes, granularity: int) -> None:
+    async def _enable_updates(self, mode: Modes, granularity: Granularity) -> None:
         mode = self.DEFAULT_MODE if mode is None else mode
+        if isinstance(granularity, tuple) and not (isinstance(mode, tuple) and len(granularity) == len(mode)):
+            raise ValueError("Granularity %r does not match modes %r one to one" % (granularity, mode))
         active = self.combined_mode.modes if self.combined_mode else self.port_mode.mode
         if self._subscriptions and active != mode:
             raise ValueError("Port is in active mode %r, unsubscribe all subscribers first" % (active,))
@@ -212,7 +218,7 @@ class Peripheral(Subscribable):
         else:
             await self.set_port_mode(self.port_mode.mode, False)
 
-    async def _set_combined_mode(self, modes: Tuple[int, ...], granularity: int) -> None:
+    async def _set_combined_mode(self, modes: Tuple[int, ...], granularity: Granularity) -> None:
         """Lock the port, set up each mode, choose their datasets, unlock: the spec's sequence"""
         assert not self.virtual_ports, "Virtual ports have no combined mode"
         if self.combined_mode:
@@ -229,12 +235,13 @@ class Peripheral(Subscribable):
         if len(entries) > 16:
             raise ValueError("Modes %r have %d datasets, combined mode takes up to 16" % (modes, len(entries)))
 
+        deltas = dict(zip(modes, granularity if isinstance(granularity, tuple) else [granularity] * len(modes)))
         setup = MsgPortInputFmtSetupCombined
         self.port_mode = await self.hub.request(setup(self.port, setup.SUB_LOCK))
         self.combined_mode = CombinedMode(modes, entries, sizes)
         try:
             for mode in hub_order:
-                await self.hub.request(MsgPortInputFmtSetupSingle(self.port, mode, granularity, True))
+                await self.hub.request(MsgPortInputFmtSetupSingle(self.port, mode, deltas[mode], True))
             await self.hub.send(setup(self.port, setup.SUB_SET_MODES, combination, entries))
             resp = await self.hub.request(setup(self.port, setup.SUB_UNLOCK_MULTI_UPDATE))
             assert isinstance(resp, MsgPortInputFmtCombined)
@@ -839,7 +846,7 @@ class RemoteButton(RemoteButtonConstants, Peripheral):
         super().__init__(hub, port)
         self._green = _HubButtonEvents(hub, self._publish)
 
-    async def _enable_updates(self, mode: Optional[int], granularity: int) -> None:
+    async def _enable_updates(self, mode: Optional[int], granularity: Granularity) -> None:
         if mode not in (None, self.RCKEY, self.KEYA, self.KEYR):
             raise ValueError("Invalid mode: %s" % mode)
         await super()._enable_updates(mode, granularity)

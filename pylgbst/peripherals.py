@@ -82,7 +82,7 @@ class Peripheral:
     get_sensor_data = _blocking(aio.Peripheral.get_sensor_data)
     describe_possible_modes = _blocking(aio.Peripheral.describe_possible_modes)
 
-    def subscribe(self, callback: Optional[Callable], mode: aio.Modes = None, granularity: int = 1) -> None:
+    def subscribe(self, callback: Optional[Callable], mode: aio.Modes = None, granularity: aio.Granularity = 1) -> None:
         """
         Call `callback(*values)` on each value update, on a worker thread. One mode per port,
         or a tuple of modes to get their values at once, see `pylgbst.aio.peripherals.Peripheral.subscribe`.

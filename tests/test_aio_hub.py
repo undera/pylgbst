@@ -406,6 +406,28 @@ class CombinedModeTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([(3, -63, -9, 5), (3, -63, -10, 5)], got)
             self.assertIn(bytes.fromhex('0a00423a010030404142'), conn.written)  # one entry per dataset
 
+    async def test_granularity_per_mode(self):
+        conn = move_hub_connection()
+        conn.replies.update({
+            '0500213a02': ['0700433a021f00'],
+            '0600223a0380': ['0a00443a038001020400'],
+            '0600223a0480': ['0a00443a048003000300'],
+            '0500423a02': ['0a00473a000100000000'],
+            '0a00413a030100000001': ['0a00473a030100000001'],  # impact count: delta 1
+            '0a00413a040300000001': ['0a00473a040300000001'],  # acceleration: delta 3
+            '0500423a03': ['0700483a800f00'],
+            '0500213a00': ['0d00463a000f0500000003c1f7'],
+            '0500423a06': ['0a00473a000100000000'],
+        })
+        async with MoveHub(conn, request_timeout=0.2) as hub:
+            modes = (TiltSensor.MODE_3AXIS_ACCEL, TiltSensor.MODE_IMPACT_COUNT)
+            await hub.tilt_sensor.subscribe(print, modes, granularity=(3, 1))
+            self.assertIn(bytes.fromhex('0a00413a030100000001'), conn.written)
+            self.assertIn(bytes.fromhex('0a00413a040300000001'), conn.written)
+            await hub.tilt_sensor.unsubscribe(print)
+            with self.assertRaisesRegex(ValueError, "one to one"):
+                await hub.tilt_sensor.subscribe(print, modes, granularity=(3,))
+
     async def test_stray_values_after_reset(self):
         conn = combined_mode_connection()
         async with MoveHub(conn, request_timeout=0.2) as hub:
