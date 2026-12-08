@@ -431,6 +431,9 @@ class MotorConstants:
     SUBCMD_SET_DEC_TIME = 0x06
     SUBCMD_START_SPEED = 0x07
     SUBCMD_START_SPEED_FOR_TIME = 0x09
+    SUBCMD_INVERT_DIRECTION = 0x15
+    SUBCMD_SET_SPEED_PID = 0x52
+    SUBCMD_SET_STALL_DETECTION = 0x54
 
     END_STATE_BRAKE = 127
     END_STATE_HOLD = 126
@@ -482,11 +485,26 @@ class Motor(MotorConstants, BaseMotor):
                  + pack("<BBB", int(100 * max_power), end_state, use_profile)
         await self._send_cmd(self.SUBCMD_START_SPEED_FOR_TIME, params, wait_complete)
 
+    # The commands below are in LWP 3.1.00 only and never ran on hardware that implements them:
+    # Move Hub firmware 2.0.00.0017 acknowledges them and does nothing
+
+    async def invert_direction(self, inverted: bool = True) -> None:
+        """Mirror the motor: its output direction and its position readings, e.g. for one side of a tank drive"""
+        await self._output(self.SUBCMD_INVERT_DIRECTION, pack("<B", inverted))
+
+    async def set_speed_pid(self, proportional: int, integral: int, derivative: int) -> None:
+        """Gains of the speed regulator; the hub has no command to read them back"""
+        await self._output(self.SUBCMD_SET_SPEED_PID, pack("<III", proportional, integral, derivative))
+
+    async def set_stall_detection(self, enabled: bool = True) -> None:
+        await self._output(self.SUBCMD_SET_STALL_DETECTION, pack("<BB", self.port, enabled))
+
 
 class EncodedMotorConstants(MotorConstants):
     SUBCMD_START_SPEED_FOR_DEGREES = 0x0B
-    SUBCMD_GOTO_ABSOLUTE_POSITION = 0x0D
+    SUBCMD_GOTO_POSITION = 0x0D
     SUBCMD_PRESET_ENCODER = 0x14
+    SUBCMD_SET_POSITION_PID = 0x53
 
     SENSOR_POWER = 0x00  # not an input mode, yet returns some numbers
     SENSOR_SPEED = 0x01
@@ -513,11 +531,15 @@ class EncodedMotor(EncodedMotorConstants, Motor):
     async def goto_position(self, degrees_primary: int, degrees_secondary: Optional[int] = None, speed: float = 1.0,
                             max_power: float = 1.0, end_state: int = MotorConstants.END_STATE_BRAKE,
                             use_profile: int = 0b11, wait_complete: bool = True) -> None:
+        """
+        Go to a position counted from the encoder's zero, which is where the motor stood when it was attached
+        or what `preset_encoder()` made it. It is an absolute angle only if the encoder was preset from one.
+        """
         params = pack("<i", degrees_primary)
         if self.virtual_ports:
             params += pack("<i", degrees_primary if degrees_secondary is None else degrees_secondary)
         params += pack("<b", self._speed_abs(speed)) + pack("<BBB", int(100 * max_power), end_state, use_profile)
-        await self._send_cmd(self.SUBCMD_GOTO_ABSOLUTE_POSITION, params, wait_complete)
+        await self._send_cmd(self.SUBCMD_GOTO_POSITION, params, wait_complete)
 
     async def preset_encoder(self, degrees: int = 0, degrees_secondary: Optional[int] = None,
                              only_combined: bool = False) -> None:
@@ -526,6 +548,10 @@ class EncodedMotor(EncodedMotorConstants, Motor):
             await self._send_cmd(self.SUBCMD_PRESET_ENCODER, pack("<ii", degrees, secondary))
         else:
             await self._write_direct_mode(self.SENSOR_ANGLE, pack("<i", degrees))
+
+    async def set_position_pid(self, proportional: int, integral: int, derivative: int) -> None:
+        """Gains of the position regulator; LWP 3.1.00 only and untested, see the note in `Motor`"""
+        await self._output(self.SUBCMD_SET_POSITION_PID, pack("<III", proportional, integral, derivative))
 
     def decode_mode_data(self, mode, data):
         if mode == self.SENSOR_ANGLE:

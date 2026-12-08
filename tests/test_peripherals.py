@@ -238,6 +238,22 @@ class PeripheralsTest(HubTestCase):
         motor.goto_position(0)
         self.assertEqual(b"0e008103110d0000000064647f03", hub.writes.pop(1)[1])
 
+        hub.connection.notification_delayed('050082030a', 0.1)
+        motor.invert_direction()
+        self.assertEqual(b"0700810311" b"15" b"01", hub.writes.pop(1)[1])
+
+        hub.connection.notification_delayed('050082030a', 0.1)
+        motor.set_speed_pid(1, 2, 3)
+        self.assertEqual(b"1200810311" b"52" b"010000000200000003000000", hub.writes.pop(1)[1])
+
+        hub.connection.notification_delayed('050082030a', 0.1)
+        motor.set_position_pid(1, 2, 3)
+        self.assertEqual(b"1200810311" b"53" b"010000000200000003000000", hub.writes.pop(1)[1])
+
+        hub.connection.notification_delayed('050082030a', 0.1)
+        motor.set_stall_detection(False)
+        self.assertEqual(b"0800810311" b"54" b"0300", hub.writes.pop(1)[1])
+
         hub.connection.wait_notifications_handled()
 
     def test_motor_discarded(self):

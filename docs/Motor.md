@@ -62,6 +62,15 @@ hub.motor_A.wait_complete()
 hub.motor_B.wait_complete()
 ```
 
+### Motor settings from LWP 3.1.00
+
+Version 3.1.00 of the protocol added motor settings:
+- `invert_direction(inverted)` - mirrors the motor: its output direction and its position readings
+- `set_speed_pid(p, i, d)` and `set_position_pid(p, i, d)` - gains of the speed and position regulators
+- `set_stall_detection(enabled)` - turns stall detection on or off
+
+These follow the specification, but never ran on a hub that implements them. The Move Hub (firmware 2.0.00.0017) acknowledges these commands and does nothing. If your hub supports them, please [report](https://github.com/undera/pylgbst/issues) how it went.
+
 ## Motor Rotation Sensors
 
 Any motor allows to subscribe to its rotation sensor. Two sensor modes are available: rotation angle (`EncodedMotor.SENSOR_ANGLE`) and rotation speed (`EncodedMotor.SENSOR_SPEED`). Example: 

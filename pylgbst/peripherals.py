@@ -126,12 +126,16 @@ class Motor(MotorConstants, BaseMotor):
     set_dec_profile = _blocking(aio.Motor.set_dec_profile)
     start_speed = _blocking(aio.Motor.start_speed)
     timed = _blocking(aio.Motor.timed)
+    invert_direction = _blocking(aio.Motor.invert_direction)
+    set_speed_pid = _blocking(aio.Motor.set_speed_pid)
+    set_stall_detection = _blocking(aio.Motor.set_stall_detection)
 
 
 class EncodedMotor(EncodedMotorConstants, Motor):
     angled = _blocking(aio.EncodedMotor.angled)
     goto_position = _blocking(aio.EncodedMotor.goto_position)
     preset_encoder = _blocking(aio.EncodedMotor.preset_encoder)
+    set_position_pid = _blocking(aio.EncodedMotor.set_position_pid)
 
 
 class TiltSensor(TiltSensorConstants, Peripheral):
