@@ -441,7 +441,7 @@ class Motor(MotorConstants, BaseMotor):
     @staticmethod
     def _speed_abs(relative: float) -> int:
         if relative in (Motor.END_STATE_BRAKE, Motor.END_STATE_HOLD):
-            # https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#output-sub-command-startpower-power
+            # https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#output-sub-command-startpower-power
             return relative
         return abs_scaled_100(relative)
 
@@ -457,7 +457,7 @@ class Motor(MotorConstants, BaseMotor):
         await self._output(subcmd, params, wait_complete)
 
     async def start_power(self, power_primary: float = 1.0, power_secondary: Optional[float] = None) -> None:
-        """https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#output-sub-command-startpower-power"""
+        """https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#output-sub-command-startpower-power"""
         cmd = self.SUBCMD_START_POWER_GROUPED - 1 if self.virtual_ports else self.SUBCMD_START_POWER
         await self._send_cmd(cmd, self._speeds(power_primary, power_secondary))
 
