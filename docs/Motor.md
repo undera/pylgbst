@@ -15,7 +15,7 @@ Parameter `speed_secondary` is used when it is motor group of `motor_AB` running
 
 Parameter `wait_complete` controls whether a given call blocks execution until the operation has completed. By default, `wait_complete` is `True`. A new command interrupts the one running on the motor: if some thread is waiting for the interrupted one to complete, its call raises `CommandDiscarded`.
 
-Speed values range is `-1.0` to `1.0`, float values. _Note: In group angled mode, total rotation angle is distributed across 2 motors according to motor speeds ratio, see official doc [here](https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#tacho-math)._
+Speed values range is `-1.0` to `1.0`, float values. _Note: In group angled mode, total rotation angle is distributed across 2 motors according to motor speeds ratio, see official doc [here](https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#tacho-math)._
 
 An example:
 ```python
@@ -61,6 +61,15 @@ hub.motor_B.angled(90, 0.8, wait_complete=False)
 hub.motor_A.wait_complete()
 hub.motor_B.wait_complete()
 ```
+
+### Motor settings from LWP 3.1.00
+
+Version 3.1.00 of the protocol added motor settings:
+- `invert_direction(inverted)` - mirrors the motor: its output direction and its position readings
+- `set_speed_pid(p, i, d)` and `set_position_pid(p, i, d)` - gains of the speed and position regulators
+- `set_stall_detection(enabled)` - turns stall detection on or off
+
+These follow the specification, but never ran on a hub that implements them. The Move Hub (firmware 2.0.00.0017) acknowledges these commands and does nothing. If your hub supports them, please [report](https://github.com/undera/pylgbst/issues) how it went.
 
 ## Motor Rotation Sensors
 
