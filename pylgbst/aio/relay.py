@@ -7,13 +7,15 @@ Scripts reach it with `pylgbst.aio.ble.connect()` or the sync `get_connection_au
 One script is served at a time; a new one takes over from the previous. For each script the relay:
 - replays the attached-IO announcements the hub sent once, at connection time;
 - answers its request to disconnect the hub itself, keeping the hub connected;
-- on its exit, stops the motors it drove and switches off the value updates it enabled.
+- on its exit, stops the motors it drove, switches off the value updates it enabled
+  and zeroes the counters a fresh hub starts with at zero.
 The hub's LED shows it: blue while a script is served, red otherwise.
 """
 import argparse
 import asyncio
 import logging
 import signal
+from itertools import chain
 from struct import pack
 from typing import Awaitable, Callable, Dict, Optional, Set
 
@@ -25,7 +27,7 @@ from pylgbst.utilities import ushort
 
 from .ble import BleakConnection
 from .connection import Connection, RELAY_HOST, RELAY_PORT, read_frame
-from .peripherals import COLOR_BLUE, COLOR_RED, LEDRGBConstants, MotorConstants
+from .peripherals import COLOR_BLUE, COLOR_RED, LEDRGBConstants, MotorConstants, TiltSensorConstants
 
 log = logging.getLogger(__name__)
 
@@ -141,6 +143,13 @@ class Relay:
     def _virtual_ports(self) -> Set[int]:
         return {port for port, msg in self._attached.items() if msg.event == MsgHubAttachedIO.EVENT_ATTACHED_VIRTUAL}
 
+    def _counter_reset_frames(self):
+        """Zero the counters that run regardless of any client, as a freshly powered hub has them"""
+        for port, msg in self._attached.items():
+            if ushort(msg.payload, 0) == DevTypes.TILT_INTERNAL.value:
+                data = pack('<Bi', TiltSensorConstants.MODE_IMPACT_COUNT, 0)
+                yield MsgPortOutput(port, MsgPortOutput.WRITE_DIRECT_MODE_DATA, data).bytes()
+
     def _from_hub(self, frame: bytes) -> None:
         msg_type = frame[payload_offset(frame) - 1]
         if msg_type == MsgHubAttachedIO.TYPE:
@@ -228,7 +237,7 @@ class Relay:
     async def _undo(self, state: ClientState) -> None:
         if not self._hub_ready.is_set():
             return
-        for frame in state.undo_frames(self._virtual_ports()):
+        for frame in chain(state.undo_frames(self._virtual_ports()), self._counter_reset_frames()):
             log.info("Cleaning up after client: %s", frame.hex())
             try:
                 await self._hub.write(frame)

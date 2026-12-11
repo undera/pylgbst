@@ -10,6 +10,7 @@ from pylgbst.messages import frame_length, length_size, payload_offset
 ATTACH_A = bytes.fromhex('0f0004000127000000001000000010')
 ATTACH_AB = bytes.fromhex('090004100227000001')
 ATTACH_LED = bytes.fromhex('0f0004320117000000000106000020')
+ATTACH_TILT = bytes.fromhex('0f00043a0128000000000000000000')
 DETACH_A = bytes.fromhex('0500040000')
 FEEDBACK_A = bytes.fromhex('0500820001')
 
@@ -135,6 +136,14 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         await conn.disconnect()
         await self._until(lambda: len(self.hubs[0].written) == 2)
         self.assertEqual(bytes.fromhex('0500420006'), self.hubs[0].written[1])
+
+    async def test_zeroes_impact_count_on_exit(self):
+        await self._until(lambda: self.hubs)
+        self.hubs[0].on_frame(ATTACH_TILT)
+        conn, _ = await self._client()
+        await conn.disconnect()
+        await self._until(lambda: self.hubs[0].written)
+        self.assertEqual([bytes.fromhex('0b00813a11510300000000')], self.hubs[0].written)
 
     async def test_led_shows_whether_a_client_is_served(self):
         self.holder.cancel()
