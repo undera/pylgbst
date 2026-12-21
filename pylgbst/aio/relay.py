@@ -10,6 +10,8 @@ One script is served at a time; a new one takes over from the previous. For each
 - on its exit, stops the motors it drove, switches off the value updates it enabled
   and zeroes the counters a fresh hub starts with at zero.
 The hub's LED shows it: blue while a script is served, red otherwise.
+
+Where a display allows, a read-only debug window shows what passes; closing it stops the relay.
 """
 import argparse
 import asyncio
@@ -28,6 +30,15 @@ from pylgbst.utilities import ushort
 from .ble import BleakConnection
 from .connection import Connection, RELAY_HOST, RELAY_PORT, read_frame
 from .peripherals import COLOR_BLUE, COLOR_RED, LEDRGBConstants, MotorConstants, TiltSensorConstants
+
+try:  # the debug window needs tkinter, which some systems package separately
+    from tkinter import TclError
+    from pylgbst.debugui.observe import RelayWindow
+    _NO_TKINTER: Optional[ImportError] = None
+except ImportError as _exc:
+    if _exc.name not in ('tkinter', '_tkinter'):
+        raise
+    _NO_TKINTER = _exc
 
 log = logging.getLogger(__name__)
 
@@ -246,20 +257,45 @@ class Relay:
                 return
 
 
+def _open_window() -> Optional['RelayWindow']:
+    if _NO_TKINTER:
+        log.info("No debug window: %s", _NO_TKINTER)
+        return None
+    try:
+        return RelayWindow()
+    except TclError as exc:
+        log.info("No debug window: %s", exc)
+        return None
+
+
+async def _serve(args: argparse.Namespace) -> None:
+    window = _open_window() if args.ui else None
+
+    async def connect_hub() -> Connection:
+        connection = await BleakConnection.connect(args.mac, args.name)
+        return await window.observe(connection) if window else connection
+
+    serving = Relay(connect_hub).serve(args.host, args.port)
+    if window:
+        await window.run(serving)
+    else:
+        await serving
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mac', help="hub address")
     parser.add_argument('--name', help="hub advertised name; with neither given, any LEGO hub matches")
     parser.add_argument('--host', default=RELAY_HOST)
     parser.add_argument('--port', type=int, default=RELAY_PORT)
+    parser.add_argument('--ui', action=argparse.BooleanOptionalAction, default=True,
+                        help="show the read-only debug window, where a display allows")
     parser.add_argument('--debug', action='store_true')
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO,
                         format='%(asctime)s %(levelname)s %(name)s: %(message)s')
-
-    relay = Relay(lambda: BleakConnection.connect(args.mac, args.name))
     try:
-        asyncio.run(relay.serve(args.host, args.port))
+        asyncio.run(_serve(args))
     except KeyboardInterrupt:
         log.info("Relay stopped")
 

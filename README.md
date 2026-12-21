@@ -93,6 +93,8 @@ The relay serves one script at a time; starting another one disconnects the prev
 
 A script that asks for a particular hub (by `hub_mac` or `hub_name`, as `MoveHub()` does with its default name) fails with `HubError` when the relay holds another one.
 
+Where a display and `tkinter` are available, the relay shows a read-only [debug window](#debug-window): the frames passing between the hub and the scripts, the attached devices with the values the scripts subscribed to, and the hub's name, battery and button as the scripts ask for them. It sends nothing to the hub itself. Closing the window stops the relay; `--no-ui` runs it without one.
+
 ## Debug Window
 
 To watch a hub and poke at it by hand, without writing a script:

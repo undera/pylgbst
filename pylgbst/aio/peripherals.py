@@ -80,7 +80,7 @@ class Subscribable:
 Modes = Union[None, int, Tuple[int, ...]]  # a tuple of modes subscribes to them all at once, see `CombinedMode`
 Granularity = Union[int, Tuple[int, ...]]  # a tuple gives each of the combined modes its own delta, in their order
 
-_DATASET_SIZES = {"8 bit": 1, "16 bit": 2, "32 bit": 4, "FLOAT": 4}
+DATASET_SIZES = {"8 bit": 1, "16 bit": 2, "32 bit": 4, "FLOAT": 4}
 
 
 class CombinedMode:
@@ -231,7 +231,7 @@ class Peripheral(Subscribable):
                 MsgPortModeInfoRequest(self.port, mode, MsgPortModeInfoRequest.INFO_VALUE_FORMAT))
             assert isinstance(fmt, MsgPortModeInfo)
             entries += [(mode, dataset) for dataset in range(fmt.value["datasets"])]
-            sizes += [_DATASET_SIZES[fmt.value["type"]]] * fmt.value["datasets"]
+            sizes += [DATASET_SIZES[fmt.value["type"]]] * fmt.value["datasets"]
         if len(entries) > 16:
             raise ValueError("Modes %r have %d datasets, combined mode takes up to 16" % (modes, len(entries)))
 

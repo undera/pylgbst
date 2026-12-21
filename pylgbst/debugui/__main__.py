@@ -1,47 +1,27 @@
 import argparse
 import asyncio
 import logging
-import tkinter as tk
-from tkinter import ttk
 
 from pylgbst.aio.ble import connect
 from pylgbst.aio.connection import Connection
 from pylgbst.aio.hub import Hub
 
 from .tap import TappedConnection
-from .window import FrameLog, HubView
+from .window import DebugWindow
 
 log = logging.getLogger(__name__)
-
-UI_TICK = 0.02  # seconds between rounds of window events
 
 
 async def run(connection: Connection) -> None:
     """Show the window for the hub behind `connection` until it is closed"""
-    root = tk.Tk()
-    root.title("pylgbst debug")
-    root.geometry("1400x800")
-    closed = asyncio.Event()
-    root.protocol("WM_DELETE_WINDOW", closed.set)
-
-    panes = ttk.PanedWindow(root, orient=tk.HORIZONTAL)
-    panes.pack(fill=tk.BOTH, expand=True)
-    frame_log = FrameLog(panes)
-    hub = Hub(TappedConnection(connection, frame_log.show_frame))
-    hub_view = HubView(panes, hub, frame_log)  # before the hub starts: it announces its devices just once
-    panes.add(hub_view, weight=1)
-    panes.add(frame_log, weight=1)
-
+    window = DebugWindow(read_only=False)
     try:
+        hub = Hub(TappedConnection(connection, window.frame_log.show_frame))
+        window.hub_view.show(hub)
         async with hub:
-            try:
-                while not closed.is_set():
-                    root.update()
-                    await asyncio.sleep(UI_TICK)
-            finally:
-                hub_view.close()
+            await window.run()
     finally:
-        root.destroy()
+        window.destroy()
 
 
 async def _main(args: argparse.Namespace) -> None:
