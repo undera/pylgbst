@@ -121,7 +121,7 @@ class UpstreamMsg(Message):
 
 class MsgHubProperties(DownstreamMsg, UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#hub-properties
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#hub-properties
     """
 
     TYPE = 0x01
@@ -141,6 +141,17 @@ class MsgHubProperties(DownstreamMsg, UpstreamMsg):
     PRIMARY_MAC = 0x0D
     SECONDARY_MAC = 0x0E
     HARDWARE_NETWORK_FAMILY = 0x0F
+    # since LWP 3.1.00, the Move Hub rejects these
+    CHARGING_STATUS = 0x10
+    CHARGE_VOLTAGE_PRESENT = 0x11
+    SPEAKER_VOLUME = 0x12
+    BIM_VERSION = 0x13
+    REMAINING_CHARGE_TIME = 0x14
+    BATTERY_TEMPERATURE = 0x15
+    CHARGER_MAX_CURRENT = 0x16
+    VARIANT_ID = 0x17
+    BATTERY_VOLTAGE_MV = 0x18
+    BATTERY_CURRENT_MA = 0x19
 
     SET = 0x01
     UPD_ENABLE = 0x02
@@ -181,7 +192,7 @@ class MsgHubProperties(DownstreamMsg, UpstreamMsg):
 
 class MsgHubAction(DownstreamMsg, UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#hub-actions
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#hub-actions
     """
 
     TYPE = 0x02
@@ -192,11 +203,15 @@ class MsgHubAction(DownstreamMsg, UpstreamMsg):
     VCC_PORT_CONTROL_OFF = 0x04
     BUSY_INDICATION_ON = 0x05
     BUSY_INDICATION_OFF = 0x06
+    REBOOT = 0x07
+    RESET = 0x08
     SWITCH_OFF_IMMEDIATELY = 0x2F
 
     UPSTREAM_SHUTDOWN = 0x30
     UPSTREAM_DISCONNECT = 0x31
     UPSTREAM_BOOT_MODE = 0x32
+    UPSTREAM_REBOOT = 0x34
+    UPSTREAM_RESET = 0x35
 
     def __init__(self, action=None):
         super().__init__()
@@ -228,7 +243,7 @@ class MsgHubAction(DownstreamMsg, UpstreamMsg):
 
 class MsgHubAlert(DownstreamMsg, UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#hub-alerts
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#hub-alerts
     """
 
     TYPE = 0x03
@@ -237,12 +252,19 @@ class MsgHubAlert(DownstreamMsg, UpstreamMsg):
     HIGH_CURRENT = 0x02
     LOW_SIGNAL = 0x03
     OVER_POWER = 0x04
+    # since LWP 3.1.00, the Move Hub rejects these
+    GYRO_BUSY = 0x05
+    BAD_BATTERY = 0x06
+    HIGH_TEMPERATURE = 0x07
 
     DESCR = {
         LOW_VOLTAGE: "low voltage",
         HIGH_CURRENT: "high current",
         LOW_SIGNAL: "low signal",
         OVER_POWER: "over power",
+        GYRO_BUSY: "gyro busy",
+        BAD_BATTERY: "battery bad or missing",
+        HIGH_TEMPERATURE: "temperature too high",
     }
 
     UPD_ENABLE = 0x01
@@ -339,7 +361,7 @@ class DevTypes(Enum):
 
 class MsgHubAttachedIO(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#hub-attached-i-o
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#hub-attached-i-o
     """
 
     TYPE = 0x04
@@ -364,13 +386,13 @@ class MsgHubAttachedIO(UpstreamMsg):
 
 class MsgGenericError(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#generic-error-messages
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#generic-error-messages
     """
 
     TYPE = 0x05
 
     ERR_ACK = 0x01  # ACK
-    ERR_MACK = 0x02  # MACK
+    ERR_NACK = 0x02  # NACK
     ERR_BUFFER_OVERFLOW = 0x03  # Buffer Overflow
     ERR_TIMEOUT = 0x04  # Timeout
     ERR_WRONG_COMMAND = 0x05  # Command NOT recognized
@@ -380,7 +402,7 @@ class MsgGenericError(UpstreamMsg):
 
     DESCR = {
         ERR_ACK: "ACK",
-        ERR_MACK: "MACK",
+        ERR_NACK: "NACK",
         ERR_BUFFER_OVERFLOW: "Buffer Overflow",
         ERR_TIMEOUT: "Timeout",
         ERR_WRONG_COMMAND: "Command NOT recognized",
@@ -409,7 +431,7 @@ class MsgGenericError(UpstreamMsg):
 class MsgPortInfoRequest(DownstreamMsg):
     """
     This is sync request for value on port
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-information-request
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-information-request
     """
 
     TYPE = 0x21
@@ -438,7 +460,7 @@ class MsgPortInfoRequest(DownstreamMsg):
 
 class MsgPortModeInfoRequest(DownstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-mode-information-request
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-mode-information-request
     """
 
     TYPE = 0x22
@@ -490,7 +512,7 @@ class MsgPortModeInfoRequest(DownstreamMsg):
 
 class MsgPortInputFmtSetupSingle(DownstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-input-format-setup-single
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-input-format-setup-single
     """
 
     TYPE = 0x41
@@ -511,7 +533,7 @@ class MsgPortInputFmtSetupSingle(DownstreamMsg):
 
 class MsgPortInputFmtSetupCombined(DownstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-input-format-setup-combinedmode
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-input-format-setup-combinedmode
     """
     TYPE = 0x42
 
@@ -543,7 +565,7 @@ class MsgPortInputFmtSetupCombined(DownstreamMsg):
 
 class MsgPortInfo(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-information
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-information
     """
 
     TYPE = 0x43
@@ -576,7 +598,7 @@ class MsgPortInfo(UpstreamMsg):
             msg.output_modes = msg._bits_list(msg._short())
         else:
             while msg.payload:
-                # https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#pos-m
+                # https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#pos-m
                 val = msg._short()
                 msg.possible_mode_combinations.append(msg._bits_list(val))
                 if not val:
@@ -602,7 +624,7 @@ class MsgPortInfo(UpstreamMsg):
 
 class MsgPortModeInfo(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-mode-information
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-mode-information
     """
 
     TYPE = 0x44
@@ -672,7 +694,7 @@ class MsgPortModeInfo(UpstreamMsg):
 
 class MsgPortValueSingle(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-value-single
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-value-single
     """
 
     TYPE = 0x45
@@ -691,7 +713,7 @@ class MsgPortValueSingle(UpstreamMsg):
 
 class MsgPortValueCombined(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-value-combinedmode
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-value-combinedmode
     """
 
     TYPE = 0x46
@@ -714,7 +736,7 @@ class MsgPortValueCombined(UpstreamMsg):
 
 class MsgPortInputFmtSingle(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-input-format-single
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-input-format-single
     """
 
     TYPE = 0x47
@@ -741,7 +763,7 @@ class MsgPortInputFmtSingle(UpstreamMsg):
 
 class MsgPortInputFmtCombined(UpstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-input-format-combinedmode
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-input-format-combinedmode
     """
 
     TYPE = 0x48
@@ -767,7 +789,7 @@ class MsgPortInputFmtCombined(UpstreamMsg):
 
 class MsgVirtualPortSetup(DownstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#virtual-port-setup
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#virtual-port-setup
     """
 
     TYPE = 0x61
@@ -799,7 +821,7 @@ class MsgVirtualPortSetup(DownstreamMsg):
 
 class MsgPortOutput(DownstreamMsg):
     """
-    https://lego.github.io/lego-ble-wireless-protocol-docs/index.html#port-output-command
+    https://lego.github.io/lego-ble-wireless-protocol-docs/3-GATT.html#port-output-command
     """
 
     TYPE = 0x81
