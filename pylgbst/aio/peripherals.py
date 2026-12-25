@@ -475,14 +475,14 @@ class Motor(MotorConstants, BaseMotor):
 
     async def start_speed(self, speed_primary: float = 1.0, speed_secondary: Optional[float] = None,
                           max_power: float = 1.0, use_profile: int = 0b11) -> None:
-        params = self._speeds(speed_primary, speed_secondary) + pack("<BB", int(100 * max_power), use_profile)
+        params = self._speeds(speed_primary, speed_secondary) + pack("<BB", round(100 * max_power), use_profile)
         await self._send_cmd(self.SUBCMD_START_SPEED, params)
 
     async def timed(self, seconds: float, speed_primary: float = 1.0, speed_secondary: Optional[float] = None,
                     max_power: float = 1.0, end_state: int = MotorConstants.END_STATE_BRAKE,
                     use_profile: int = 0b11, wait_complete: bool = True) -> None:
         params = pack("<H", int(seconds * 1000)) + self._speeds(speed_primary, speed_secondary) \
-                 + pack("<BBB", int(100 * max_power), end_state, use_profile)
+                 + pack("<BBB", round(100 * max_power), end_state, use_profile)
         await self._send_cmd(self.SUBCMD_START_SPEED_FOR_TIME, params, wait_complete)
 
     # The commands below are in LWP 3.1.00 only and never ran on hardware that implements them:
@@ -525,7 +525,7 @@ class EncodedMotor(EncodedMotorConstants, Motor):
             degrees, speed_primary, speed_secondary = -degrees, -speed_primary, -speed_secondary
 
         params = pack("<I", degrees) + self._speeds(speed_primary, speed_secondary) \
-                 + pack("<BBB", int(100 * max_power), end_state, use_profile)
+                 + pack("<BBB", round(100 * max_power), end_state, use_profile)
         await self._send_cmd(self.SUBCMD_START_SPEED_FOR_DEGREES, params, wait_complete)
 
     async def goto_position(self, degrees_primary: int, degrees_secondary: Optional[int] = None, speed: float = 1.0,
@@ -538,7 +538,7 @@ class EncodedMotor(EncodedMotorConstants, Motor):
         params = pack("<i", degrees_primary)
         if self.virtual_ports:
             params += pack("<i", degrees_primary if degrees_secondary is None else degrees_secondary)
-        params += pack("<b", self._speed_abs(speed)) + pack("<BBB", int(100 * max_power), end_state, use_profile)
+        params += pack("<b", self._speed_abs(speed)) + pack("<BBB", round(100 * max_power), end_state, use_profile)
         await self._send_cmd(self.SUBCMD_GOTO_POSITION, params, wait_complete)
 
     async def preset_encoder(self, degrees: int = 0, degrees_secondary: Optional[int] = None,
