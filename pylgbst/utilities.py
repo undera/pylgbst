@@ -1,6 +1,5 @@
 import binascii
 import logging
-import math
 from struct import unpack
 
 log = logging.getLogger(__name__)
@@ -40,5 +39,5 @@ def abs_scaled_100(relative):
         log.warning("Speed cannot be more than 1")
         relative = 1.0
 
-    absolute = math.ceil(relative * 100)  # scale of 100 is proven by experiments
-    return int(absolute)
+    # scale of 100 is proven by experiments; 0.07 * 100 is 7.000000000000001
+    return int(round(relative * 100))
